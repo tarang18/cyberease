@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CyberEase is a local classroom prototype for small business website security.">
+  <title>CyberEase v0.1 · Security Dashboard</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#dashboard">Skip to dashboard</a>
+  <header class="topbar">
+    <div class="shell topbar-content">
+      <a class="brand" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='favicon.png') }}" alt="" width="32" height="32">
+        <span>CyberEase <small>v0.1</small></span>
+      </a>
+      <nav aria-label="Dashboard navigation">
+        <a href="#scanner">Website scan</a>
+        <a href="#tools">Quick checks</a>
+        <a href="#about">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="dashboard">
+    <header class="intro">
+      <p class="eyebrow">Design Thinking 2026</p>
+      <h1>Cybersecurity Made for<br class="wide-break"> Small Businesses</h1>
+      <p>One Dashboard. No Security Team Required.</p>
+    </header>
+
+    <div class="overview">
+      <section class="card score" aria-labelledby="score-title">
+        <div class="section-head">
+          <h2 id="score-title">Security Health Score</h2>
+          <span class="pill {{ result.rating|lower|replace(' ', '-') if result else '' }}">{{ result.rating if result else 'Unscanned' }}</span>
+        </div>
+        <div class="score-value" id="score-value">{{ result.score if result else '—' }} <span>/ 100</span></div>
+        {% if result %}
+          <meter min="0" max="100" value="{{ result.score }}" aria-label="Website health score"></meter>
+          <p class="muted">{{ result.label }} · 100 minus {{ result.deduction }} finding points, with a minimum of zero.</p>
+        {% else %}
+          <p class="muted">Run a website scan to see your score and severity totals.</p>
+        {% endif %}
+        <dl class="result-counts">
+          {% for severity in ['High', 'Medium', 'Low', 'Info'] %}
+          <div><dt>{{ severity }}</dt><dd>{{ result.counts[severity] if result else '—' }}</dd></div>
+          {% endfor %}
+        </dl>
+        <details class="score-help">
+          <summary>How the score works</summary>
+          <p>Start at 100. Subtract 60 per High finding, 12 per Medium, 6 per Low and 2 per Info. Good is 80–100, Moderate is 50–79, and High Risk is 0–49.</p>
+        </details>
+      </section>
+
+      <section class="card scanner" id="scanner" aria-labelledby="scanner-title">
+        <div class="section-head">
+          <h2 id="scanner-title">Website Vulnerability Scanner</h2>
+          <span class="pill"><span class="dot" aria-hidden="true"></span> Local demo</span>
+        </div>
+        <p class="muted">Inspect real HTTP and HTTPS responses from the bundled Bluebird Books sample site.</p>
+        <form action="{{ url_for('scan') }}" method="post" id="scan-form">
+          <label for="target">Sample website URL</label>
+          <div class="input-row">
+            <input id="target" name="target" type="url" required maxlength="250" value="{{ target|default('') }}"
+              placeholder="Choose a sample or paste its URL" autocomplete="off" spellcheck="false">
+            <button class="primary" type="submit">Run scan <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        <div class="samples">
+          {% for label, url in targets %}
+          <div class="sample">
+            <button type="button" class="sample-button" data-target="{{ url }}">{{ label }} sample</button>
+            <code>{{ url }}</code>
+          </div>
+          {% endfor %}
+        </div>
+        {% if result %}
+        <ul class="observations">
+          {% for observation in result.observations %}<li>{{ observation }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+    </div>
+
+    <section class="card recommendations" id="recommendations" aria-labelledby="recommendations-title">
+      <div class="section-head">
+        <h2 id="recommendations-title">Security Recommendations</h2>
+        {% if result %}
+        <div class="downloads" aria-label="Download the security report">
+          <a class="outline" href="{{ url_for('report', report_id=report_id, extension='md') }}">Markdown</a>
+          <a class="outline" href="{{ url_for('report', report_id=report_id, extension='pdf') }}">PDF report</a>
+        </div>
+        {% endif %}
+      </div>
+      {% if result and result.findings %}
+        {% for finding in result.findings %}
+        <details class="finding" {% if loop.first %}open{% endif %}>
+          <summary><span>{{ finding.name }}</span><span class="severity {{ finding.severity|lower }}">{{ finding.severity }}</span></summary>
+          <dl>
+            <div><dt>Evidence</dt><dd>{{ finding.evidence }}</dd></div>
+            <div><dt>Business impact</dt><dd>{{ finding.impact }}</dd></div>
+            <div><dt>What to do</dt><dd>{{ finding.action }}</dd></div>
+            <div><dt>How to verify</dt><dd>{{ finding.verify }}</dd></div>
+          </dl>
+        </details>
+        {% endfor %}
+      {% elif result %}
+        <p class="empty">No findings in the completed checks.</p>
+      {% else %}
+        <p class="empty">Recommendations appear here after you run a website scan.</p>
+      {% endif %}
+    </section>
+
+    <div class="tools" id="tools">
+      <section class="card" aria-labelledby="password-title">
+        <h2 id="password-title">Password Security</h2>
+        <p class="muted">Try a fictional password. The check runs in this browser.</p>
+        <label for="password">Sample password</label>
+        <input id="password" type="password" maxlength="256" autocomplete="off" placeholder="Type a fictional password">
+        <p class="tool-status" id="password-result" role="status">Enter a password to see a strength estimate.</p>
+        <p class="tip">Use a unique password for every account, save it in a password manager, and turn on multi-factor authentication.</p>
+      </section>
+      <section class="card" aria-labelledby="link-title">
+        <h2 id="link-title">Suspicious Link Checker</h2>
+        <p class="muted">Look for risk signals in a URL. The checker never opens the link.</p>
+        <label for="link-url">Link to check</label>
+        <div class="input-row">
+          <input id="link-url" type="text" inputmode="url" maxlength="2048" placeholder="https://example.com" autocomplete="off" spellcheck="false">
+          <button id="check-link" type="button" class="primary">Check link</button>
+        </div>
+        <div class="tool-status" id="link-result" role="status">Enter a URL for a local heuristic assessment.</div>
+        <p class="tip">These signals cannot confirm phishing or establish that a link is safe. The checker uses no live threat intelligence.</p>
+      </section>
+    </div>
+
+    <footer id="about">
+      <h2>About CyberEase</h2>
+      <p>CyberEase v0.1 is a Design Thinking 2026 classroom prototype. Bluebird Books and its cookie are fictional. The sample servers run on this computer.</p>
+      <p>Adapted from FortifyWebX Scanner by Musfira (MIT). CyberEase adds the classroom fixtures, dashboard, health score, remediation guidance and browser-only tools. <a href="https://github.com/MUSFIRA-ZAFAR/fortifywebx-scanner">Upstream project</a></p>
+    </footer>
+  </main>
+</body>
+</html>
