@@ -12,8 +12,8 @@ REQUIREMENTS = ROOT / "requirements.txt"
 
 
 def main():
-    if sys.version_info[:2] != (3, 12):
-        print("CyberEase needs Python 3.12. Install it from python.org and run the launcher again.")
+    if sys.version_info < (3, 11):
+        print("CyberEase needs Python 3.11 or newer. Install it from python.org and run the launcher again.")
         return 1
 
     python = ENV / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
@@ -23,8 +23,8 @@ def main():
             print("Creating the local Python environment...", flush=True)
             venv.create(ENV, with_pip=True)
         runtime = subprocess.check_output([str(python), "--version"], text=True).strip()
-        if not runtime.startswith("Python 3.12."):
-            raise ValueError("The .venv folder uses a different version. Remove .venv and retry.")
+        if not runtime.startswith(("Python 3.11.", "Python 3.12.", "Python 3.13.", "Python 3.14.")):
+            raise ValueError("The .venv folder uses an unsupported Python version. Remove .venv and retry.")
         fingerprint = hashlib.sha256(REQUIREMENTS.read_bytes()).hexdigest()
         if not marker.is_file() or marker.read_text(encoding="utf-8") != fingerprint:
             print("Installing CyberEase dependencies. The first launch may take a minute.", flush=True)

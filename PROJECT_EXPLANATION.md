@@ -26,7 +26,7 @@ The upstream FortifyWebX repository provided a Flask web frontend, response-head
 
 ## Limits and future work
 
-The demo covers one bundled page at a time. It checks header presence and selected cookie attributes. It performs no authenticated checks, scanning of public sites or ongoing monitoring. A score of 100 means all completed checks on the sample passed. Future classroom work could add better guidance for configuring security headers and more offline examples of secure settings.
+The demo covers one bundled page at a time. It checks header presence and selected cookie attributes, plus non-scoring defense-in-depth advisories (`Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `SameSite`). Copy-ready `Nginx`, `Apache`, `Express`, and `Cloudflare` fix snippets, **Before vs After** comparisons, JSON/Markdown/PDF exports, and three browser-only safety tools (**Password Security**, **Suspicious Link Checker**, **Message Phishing Helper**) are included in `v0.2`. It performs no authenticated checks, scanning of public sites, or ongoing monitoring. A score of 100 means all completed scoring checks on the sample passed.
 
 ## 15 viva questions
 

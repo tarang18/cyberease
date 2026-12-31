@@ -1,22 +1,29 @@
-# CyberEase v0.1
+# CyberEase v0.2
 
 **Cybersecurity Made for Small Businesses**
 
 One Dashboard. No Security Team Required.
 
-CyberEase is a **Design Thinking 2026** classroom prototype. It uses two configurations of Bluebird Books, a fictional business, to show how everyday website settings affect customer security.
+CyberEase is a **Design Thinking 2026** local security dashboard. It uses two configurations of Bluebird Books, a fictional business, to show how everyday website settings affect customer security — plus copy-ready server fixes and private browser-only safety tools.
+
+## Prototype Preview
+
+![CyberEase v0.2 dashboard preview](docs/images/prototype-dashboard.png)
 
 ## Features
 
-- **Security Health Score** shows a 0–100 result, risk category, severity totals and the calculation after each scan.
-- **Website Vulnerability Scanner** reads real HTTP and HTTPS responses from the two bundled sample URLs. It checks HTTPS, local certificate validation, redirection, four security headers and two cookie attributes.
-- **Password Security** estimates strength from length, common patterns and predictable sequences. The input stays in the browser.
-- **Suspicious Link Checker** checks URL structure in the browser. It never opens the submitted link.
-- **Security Recommendations** describe evidence, business impact, remediation and how to verify each fix. Download the scan as Markdown or PDF.
+- **Security Health Score** shows an animated radial 0–100 gauge, risk category, severity totals, scan history, and automatic **Before vs After** comparison delta.
+- **Website Vulnerability Scanner** reads real HTTP and HTTPS responses from the two bundled sample URLs. It checks HTTPS, local certificate validation, redirection, four security headers, two cookie attributes, plus non-scoring defense-in-depth advisories (`Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `SameSite`).
+- **Copy-Ready Fix-It Snippets** provide switchable `Nginx`, `Apache`, `Express`, and `Cloudflare` remediation snippets for every finding.
+- **Password Security** estimates strength and entropy locally with a 5-point checklist and an offline CSPRNG passphrase generator. Input stays in the browser.
+- **Suspicious Link Checker** flags URL structure risks (HTTPS, `@` spoofing, subdomains, IP hosts, escapes, punycode, shorteners, risky TLDs, redirect params) in the browser without opening the link.
+- **Message Phishing Helper** flags urgency, credential, invoice, and generic-greeting lures inside pasted email/SMS text 100% offline.
+- **Security Recommendations** describe evidence, business impact, remediation and verification steps. Export as **Markdown**, **PDF**, **JSON**, or **Print**.
+- **Light / Dark Studio Theme** toggle persisted locally in the browser.
 
 ## Install and launch
 
-Install **Python 3.12** with pip and venv support. On Windows use a 64-bit build, and on Apple Silicon use a native arm64 build. Choose the appropriate installer from the [Python 3.12.10 release page](https://www.python.org/downloads/release/python-31210/) or use a maintained Python 3.12 distribution. Use a current browser with JavaScript enabled.
+Install **Python 3.11+** (3.12 recommended) with pip and venv support. On Windows use a 64-bit build, and on Apple Silicon use a native arm64 build. Choose the appropriate installer from the [Python downloads page](https://www.python.org/downloads/). Use a current browser with JavaScript enabled.
 
 Extract the whole ZIP into a writable directory. On first launch the script creates `.venv` in the project and installs dependencies, which ordinarily requires internet access. Subsequent launches reuse the installed dependencies and can run offline.
 

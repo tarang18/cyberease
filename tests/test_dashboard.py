@@ -100,8 +100,41 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(pdf.mimetype, "application/pdf")
         self.assertTrue(pdf.data.startswith(b"%PDF-"))
         self.assertIn("CyberEase_v0.1_baseline.pdf", pdf.headers["Content-Disposition"])
+        json_res = self.client.get(baseline + ".json")
+        self.assertEqual(json_res.status_code, 200)
+        self.assertEqual(json_res.mimetype, "application/json")
+        payload = json_res.get_json()
+        self.assertEqual(payload["score"], 40)
+        self.assertEqual(payload["label"], "Baseline")
+        self.assertGreaterEqual(len(payload["findings"]), 1)
+        self.assertIn("Nginx", payload["findings"][0]["snippets"])
         self.assertEqual(self.client.get(baseline + ".txt").status_code, 404)
         self.assertEqual(create_app(self.site).test_client().get(baseline + ".md").status_code, 404)
+
+    def test_health_comparison_and_reopen_scan(self):
+        client = create_app(self.site).test_client()
+        health = client.get("/health")
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.get_json()["status"], "ok")
+
+        r1 = client.post("/scan", data={"target": self.site.url("/baseline")})
+        base_id = re.search(rb'href="/report/([a-f0-9]+)\.md"', r1.data)[1].decode()
+        r2 = client.post("/scan", data={"target": self.site.url("/corrected")})
+        self.assertIn(b"Before vs After Comparison", r2.data)
+        self.assertIn(b"+60 pts", r2.data)
+        reopen = client.get(f"/scan/{base_id}")
+        self.assertEqual(reopen.status_code, 200)
+        self.assertIn(b"Missing Content-Security-Policy", reopen.data)
+        self.assertEqual(client.get("/scan/does-not-exist").status_code, 404)
+
+    def test_extended_advisories_are_non_scoring(self):
+        res = scan_target(self.site, self.site.url("/baseline"))
+        self.assertEqual(res.score, 40)
+        self.assertTrue(any("SameSite" in a.name for a in res.advisories))
+        self.assertTrue(any("Referrer-Policy" in a.name for a in res.advisories))
+        corr = scan_target(self.site, self.site.url("/corrected"))
+        self.assertEqual(corr.score, 100)
+        self.assertFalse(any("SameSite" in a.name for a in corr.advisories))
 
 
 class CheckTests(unittest.TestCase):

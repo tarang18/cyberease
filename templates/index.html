@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="CyberEase is a local classroom prototype for small business website security.">
-  <title>CyberEase v0.1 · Security Dashboard</title>
+  <meta name="description" content="CyberEase is a local small-business website security and hygiene dashboard.">
+  <title>CyberEase v{{ app_version }} · Security Dashboard</title>
   <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
   <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
@@ -15,21 +15,31 @@
     <div class="shell topbar-content">
       <a class="brand" href="{{ url_for('index') }}">
         <img src="{{ url_for('static', filename='favicon.png') }}" alt="" width="32" height="32">
-        <span>CyberEase <small>v0.1</small></span>
+        <span>CyberEase <small>v{{ app_version }}</small></span>
       </a>
       <nav aria-label="Dashboard navigation">
-        <a href="#scanner">Website scan</a>
-        <a href="#tools">Quick checks</a>
+        <a href="#scanner">Scanner</a>
+        {% if comparison %}<a href="#compare">Compare</a>{% endif %}
+        <a href="#recommendations">Findings</a>
+        <a href="#tools">Quick Checks</a>
         <a href="#about">About</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch color theme">Dark</button>
       </nav>
     </div>
   </header>
 
   <main class="shell" id="dashboard">
     <header class="intro">
-      <p class="eyebrow">Design Thinking 2026</p>
-      <h1>Cybersecurity Made for<br class="wide-break"> Small Businesses</h1>
-      <p>One Dashboard. No Security Team Required.</p>
+      <div class="intro-copy">
+        <p class="eyebrow">Design Thinking 2026 · Small-Business Security Suite</p>
+        <h1>Cybersecurity Made for<br class="wide-break"> Small Businesses</h1>
+        <p class="intro-sub">One calm dashboard. Real HTTP/TLS checks, copy-ready server fixes, and private browser-only safety tools — no security team required.</p>
+      </div>
+      <div class="intro-meta" aria-hidden="true">
+        <div class="meta-chip"><strong>100%</strong><span>Loopback local</span></div>
+        <div class="meta-chip"><strong>3</strong><span>Browser tools</span></div>
+        <div class="meta-chip"><strong>MD·PDF·JSON</strong><span>Reports</span></div>
+      </div>
     </header>
 
     <div class="overview">
@@ -38,16 +48,37 @@
           <h2 id="score-title">Security Health Score</h2>
           <span class="pill {{ result.rating|lower|replace(' ', '-') if result else '' }}">{{ result.rating if result else 'Unscanned' }}</span>
         </div>
-        <div class="score-value" id="score-value">{{ result.score if result else '—' }} <span>/ 100</span></div>
-        {% if result %}
-          <meter min="0" max="100" value="{{ result.score }}" aria-label="Website health score"></meter>
-          <p class="muted">{{ result.label }} · 100 minus {{ result.deduction }} finding points, with a minimum of zero.</p>
-        {% else %}
-          <p class="muted">Run a website scan to see your score and severity totals.</p>
-        {% endif %}
+
+        <div class="score-hero">
+          <div class="gauge-wrap" aria-hidden="true">
+            <svg class="gauge" viewBox="0 0 120 120">
+              <circle class="gauge-track" cx="60" cy="60" r="50"></circle>
+              <circle
+                class="gauge-fill {{ result.rating|lower|replace(' ', '-') if result else '' }}"
+                id="gauge-fill"
+                cx="60" cy="60" r="50"
+                data-score="{{ result.score if result else 0 }}"
+              ></circle>
+            </svg>
+            <div class="gauge-center">
+              <div class="score-value" id="score-value">{{ result.score if result else '—' }} <span>/ 100</span></div>
+            </div>
+          </div>
+          <div class="score-copy">
+            {% if result %}
+              <p class="score-label"><strong>{{ result.label }}</strong> configuration</p>
+              <meter min="0" max="100" value="{{ result.score }}" aria-label="Website health score"></meter>
+              <p class="muted small">100 minus {{ result.deduction }} finding points (floor 0).</p>
+              {% if result.scanned_at %}<p class="timestamp">Scanned {{ result.scanned_at }}</p>{% endif %}
+            {% else %}
+              <p class="muted">Run a scan on either Bluebird Books sample URL to calculate a live health score and severity totals.</p>
+            {% endif %}
+          </div>
+        </div>
+
         <dl class="result-counts">
           {% for severity in ['High', 'Medium', 'Low', 'Info'] %}
-          <div><dt>{{ severity }}</dt><dd>{{ result.counts[severity] if result else '—' }}</dd></div>
+          <div class="count-{{ severity|lower }}"><dt>{{ severity }}</dt><dd>{{ result.counts[severity] if result else '—' }}</dd></div>
           {% endfor %}
         </dl>
         <details class="score-help">
@@ -59,14 +90,14 @@
       <section class="card scanner" id="scanner" aria-labelledby="scanner-title">
         <div class="section-head">
           <h2 id="scanner-title">Website Vulnerability Scanner</h2>
-          <span class="pill"><span class="dot" aria-hidden="true"></span> Local demo</span>
+          <span class="pill ok-dot"><span class="dot" aria-hidden="true"></span> Local sandbox</span>
         </div>
-        <p class="muted">Inspect real HTTP and HTTPS responses from the bundled Bluebird Books sample site.</p>
+        <p class="muted">Inspect real HTTP redirects, TLS certificate trust, security headers, and cookie flags on the bundled Bluebird Books storefront.</p>
         <form action="{{ url_for('scan') }}" method="post" id="scan-form">
           <label for="target">Sample website URL</label>
           <div class="input-row">
             <input id="target" name="target" type="url" required maxlength="250" value="{{ target|default('') }}"
-              placeholder="Choose a sample or paste its URL" autocomplete="off" spellcheck="false">
+              placeholder="Choose a sample below or paste its URL" autocomplete="off" spellcheck="false">
             <button class="primary" type="submit">Run scan <span aria-hidden="true">→</span></button>
           </div>
         </form>
@@ -84,8 +115,42 @@
           {% for observation in result.observations %}<li>{{ observation }}</li>{% endfor %}
         </ul>
         {% endif %}
+
+        {% if history %}
+        <div class="history-strip" aria-label="Recent scans">
+          <span class="history-label">Recent:</span>
+          {% for item in history[:6] %}
+          <a class="history-pill {{ item.rating|lower|replace(' ', '-') }}" href="{{ url_for('view_scan', report_id=item.id) }}">
+            {{ item.label }} · <strong>{{ item.score }}</strong>
+          </a>
+          {% endfor %}
+        </div>
+        {% endif %}
       </section>
     </div>
+
+    {% if comparison %}
+    <section class="card compare-card" id="compare" aria-labelledby="compare-title">
+      <div class="section-head">
+        <h2 id="compare-title">Before vs After Comparison</h2>
+        <span class="pill good">
+          {% if comparison.delta >= 0 %}+{% endif %}{{ comparison.delta }} pts · {{ comparison.findings_resolved }} fixed
+        </span>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-col">
+          <div class="compare-head"><span>Baseline (Before)</span><strong>{{ comparison.baseline_score }} / 100</strong></div>
+          <div class="compare-bar"><span class="bar-fill high-risk" data-width="{{ comparison.baseline_score }}"></span></div>
+          <p class="muted small">{{ comparison.baseline_findings }} finding(s) · <a href="{{ url_for('view_scan', report_id=comparison.baseline_id) }}">Open scan</a></p>
+        </div>
+        <div class="compare-col">
+          <div class="compare-head"><span>Corrected (After)</span><strong>{{ comparison.corrected_score }} / 100</strong></div>
+          <div class="compare-bar"><span class="bar-fill good" data-width="{{ comparison.corrected_score }}"></span></div>
+          <p class="muted small">{{ comparison.corrected_findings }} finding(s) · <a href="{{ url_for('view_scan', report_id=comparison.corrected_id) }}">Open scan</a></p>
+        </div>
+      </div>
+    </section>
+    {% endif %}
 
     <section class="card recommendations" id="recommendations" aria-labelledby="recommendations-title">
       <div class="section-head">
@@ -94,6 +159,8 @@
         <div class="downloads" aria-label="Download the security report">
           <a class="outline" href="{{ url_for('report', report_id=report_id, extension='md') }}">Markdown</a>
           <a class="outline" href="{{ url_for('report', report_id=report_id, extension='pdf') }}">PDF report</a>
+          <a class="outline" href="{{ url_for('report', report_id=report_id, extension='json') }}">JSON</a>
+          <button type="button" class="outline" id="print-report">Print</button>
         </div>
         {% endif %}
       </div>
@@ -107,41 +174,97 @@
             <div><dt>What to do</dt><dd>{{ finding.action }}</dd></div>
             <div><dt>How to verify</dt><dd>{{ finding.verify }}</dd></div>
           </dl>
+          {% if finding.snippets %}
+          <div class="snippet-box" data-snippets>
+            <div class="snippet-tabs" role="tablist" aria-label="Fix configuration examples">
+              {% for stack in finding.snippets.keys() %}
+              <button type="button" class="snippet-tab{% if loop.first %} active{% endif %}" data-stack="{{ stack }}">{{ stack }}</button>
+              {% endfor %}
+              <button type="button" class="snippet-copy">Copy fix</button>
+            </div>
+            {% for stack, code in finding.snippets.items() %}
+            <pre class="snippet-code{% if not loop.first %} is-hidden{% endif %}" data-stack="{{ stack }}"><code>{{ code }}</code></pre>
+            {% endfor %}
+          </div>
+          {% endif %}
         </details>
         {% endfor %}
       {% elif result %}
         <p class="empty">No findings in the completed checks.</p>
       {% else %}
-        <p class="empty">Recommendations appear here after you run a website scan.</p>
+        <p class="empty">Recommendations and copy-ready server fixes appear here after you run a website scan.</p>
+      {% endif %}
+
+      {% if result and result.advisories %}
+      <details class="advisory-panel">
+        <summary>Optional Defense-in-Depth Advisories ({{ result.advisories|length }}) — non-scoring</summary>
+        <ul class="advisory-list">
+          {% for adv in result.advisories %}
+          <li><strong>{{ adv.name }}</strong> — <span>{{ adv.evidence }}</span> <em>{{ adv.recommendation }}</em></li>
+          {% endfor %}
+        </ul>
+      </details>
       {% endif %}
     </section>
 
     <div class="tools" id="tools">
       <section class="card" aria-labelledby="password-title">
-        <h2 id="password-title">Password Security</h2>
-        <p class="muted">Try a fictional password. The check runs in this browser.</p>
+        <div class="section-head">
+          <h2 id="password-title">Password Security</h2>
+          <span class="pill">Browser-only</span>
+        </div>
+        <p class="muted">Estimate password resilience locally. Nothing you type ever leaves this browser.</p>
         <label for="password">Sample password</label>
         <input id="password" type="password" maxlength="256" autocomplete="off" placeholder="Type a fictional password">
+        <div class="strength-bar" aria-hidden="true"><span id="password-meter"></span></div>
         <p class="tool-status" id="password-result" role="status">Enter a password to see a strength estimate.</p>
-        <p class="tip">Use a unique password for every account, save it in a password manager, and turn on multi-factor authentication.</p>
+        <ul class="pw-checklist" id="pw-checklist">
+          <li data-rule="len">At least 15 characters</li>
+          <li data-rule="case">Mixed upper &amp; lower case</li>
+          <li data-rule="num">Includes a number</li>
+          <li data-rule="sym">Includes a symbol</li>
+          <li data-rule="pat">No common word or sequence</li>
+        </ul>
+        <div class="gen-row">
+          <button type="button" class="outline" id="gen-passphrase">Generate passphrase</button>
+          <code id="generated-phrase" aria-live="polite"></code>
+        </div>
       </section>
+
       <section class="card" aria-labelledby="link-title">
-        <h2 id="link-title">Suspicious Link Checker</h2>
-        <p class="muted">Look for risk signals in a URL. The checker never opens the link.</p>
+        <div class="section-head">
+          <h2 id="link-title">Suspicious Link Checker</h2>
+          <span class="pill" id="link-risk-badge">Browser-only</span>
+        </div>
+        <p class="muted">Inspect URL structure for phishing signals. The checker never opens or fetches the link.</p>
         <label for="link-url">Link to check</label>
         <div class="input-row">
           <input id="link-url" type="text" inputmode="url" maxlength="2048" placeholder="https://example.com" autocomplete="off" spellcheck="false">
           <button id="check-link" type="button" class="primary">Check link</button>
         </div>
         <div class="tool-status" id="link-result" role="status">Enter a URL for a local heuristic assessment.</div>
-        <p class="tip">These signals cannot confirm phishing or establish that a link is safe. The checker uses no live threat intelligence.</p>
+        <p class="tip">Heuristics highlight risky patterns (lookalikes, shorteners, IP hosts, redirect traps) without using live threat feeds.</p>
+      </section>
+
+      <section class="card" aria-labelledby="phish-title">
+        <div class="section-head">
+          <h2 id="phish-title">Message Phishing Helper</h2>
+          <span class="pill" id="phish-risk-badge">Browser-only</span>
+        </div>
+        <p class="muted">Paste a suspicious email or SMS snippet to flag common social-engineering triggers offline.</p>
+        <label for="phish-text">Message snippet</label>
+        <textarea id="phish-text" rows="3" maxlength="4000" placeholder="e.g. URGENT: Your account will be suspended unless you share your OTP now..."></textarea>
+        <div class="action-row">
+          <button id="check-phish" type="button" class="primary">Analyze message</button>
+        </div>
+        <div class="tool-status" id="phish-result" role="status">Paste a message to check for urgency, credential, or payment lures.</div>
       </section>
     </div>
 
     <footer id="about">
-      <h2>About CyberEase</h2>
-      <p>CyberEase v0.1 is a Design Thinking 2026 classroom prototype. Bluebird Books and its cookie are fictional. The sample servers run on this computer.</p>
-      <p>Adapted from FortifyWebX Scanner by Musfira (MIT). CyberEase adds the classroom fixtures, dashboard, health score, remediation guidance and browser-only tools. <a href="https://github.com/MUSFIRA-ZAFAR/fortifywebx-scanner">Upstream project</a></p>
+      <h2>About CyberEase v{{ app_version }}</h2>
+      <p>CyberEase is a Design Thinking 2026 classroom prototype for small-business security literacy. Bluebird Books and its cookie are fictional; the sample servers run strictly on loopback.</p>
+      <p>Adapted from FortifyWebX Scanner by Musfira (MIT). CyberEase adds the dual-theme studio dashboard, radial health score, before/after comparison, copy-ready server fixes, JSON/MD/PDF exports, and three browser-only safety checks. <a href="https://github.com/MUSFIRA-ZAFAR/fortifywebx-scanner">Upstream project</a></p>
     </footer>
   </main>
 </body>

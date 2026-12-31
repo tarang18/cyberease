@@ -1,4 +1,4 @@
-"""CyberEase v0.1 classroom dashboard."""
+"""CyberEase v0.2 small-business security dashboard."""
 import argparse
 from collections import OrderedDict
 from io import BytesIO
@@ -7,15 +7,36 @@ from threading import Lock
 import uuid
 import webbrowser
 
-from flask import Flask, abort, render_template, request, send_file
+from flask import Flask, abort, jsonify, render_template, request, send_file
 from werkzeug.serving import make_server
 
 from demo_site import HOST, TARGETS, serve_demo
-from modules.report_generator import generate_markdown, generate_pdf
+from modules.report_generator import generate_json, generate_markdown, generate_pdf
 from modules.scanner import ScanError, scan_target
 
 DEFAULT_PORT = 5000
 FALLBACK_PORT = 5001
+APP_VERSION = "0.2"
+
+
+def build_comparison(reports_items):
+    latest_by_label = {}
+    for report_id, res in reports_items:
+        latest_by_label[res.label] = (report_id, res)
+    if "Baseline" in latest_by_label and "Corrected" in latest_by_label:
+        base_id, base = latest_by_label["Baseline"]
+        corr_id, corr = latest_by_label["Corrected"]
+        return {
+            "baseline_id": base_id,
+            "corrected_id": corr_id,
+            "baseline_score": base.score,
+            "corrected_score": corr.score,
+            "baseline_findings": len(base.findings),
+            "corrected_findings": len(corr.findings),
+            "delta": corr.score - base.score,
+            "findings_resolved": max(0, len(base.findings) - len(corr.findings)),
+        }
+    return None
 
 
 def create_app(site):
@@ -25,8 +46,32 @@ def create_app(site):
     reports_lock = Lock()
     targets = [(label, site.url(path)) for path, label in TARGETS.items()]
 
+    def history_and_comparison():
+        with reports_lock:
+            items = list(reports.items())
+        history = [
+            {
+                "id": rid,
+                "label": res.label,
+                "score": res.score,
+                "rating": res.rating,
+                "findings_count": len(res.findings),
+                "scanned_at": res.scanned_at,
+            }
+            for rid, res in reversed(items)
+        ]
+        return history, build_comparison(items)
+
     def dashboard(**context):
-        return render_template("index.html", targets=targets, **context)
+        history, comparison = history_and_comparison()
+        return render_template(
+            "index.html",
+            targets=targets,
+            history=history,
+            comparison=comparison,
+            app_version=APP_VERSION,
+            **context,
+        )
 
     @app.after_request
     def security_headers(response):
@@ -34,12 +79,28 @@ def create_app(site):
             "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         )
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         response.headers["Cache-Control"] = "no-store"
         return response
+
+    @app.get("/health")
+    def health():
+        with reports_lock:
+            cached = len(reports)
+        return jsonify({"status": "ok", "version": APP_VERSION, "cached_reports": cached})
 
     @app.get("/")
     def index():
         return dashboard()
+
+    @app.get("/scan/<report_id>")
+    def view_scan(report_id):
+        with reports_lock:
+            result = reports.get(report_id)
+        if result is None:
+            abort(404, "This scan is no longer in memory. Run a new classroom scan.")
+        return dashboard(result=result, target=result.target, report_id=report_id)
 
     @app.post("/scan")
     def scan():
@@ -65,10 +126,12 @@ def create_app(site):
     def report(report_id, extension):
         with reports_lock:
             result = reports.get(report_id)
-        if result is None or extension not in {"md", "pdf"}:
+        if result is None or extension not in {"md", "pdf", "json"}:
             abort(404, "This report is unavailable. Run a new classroom scan to download it.")
         if extension == "md":
             payload, mimetype = generate_markdown(result), "text/markdown"
+        elif extension == "json":
+            payload, mimetype = generate_json(result), "application/json"
         else:
             payload, mimetype = generate_pdf(result), "application/pdf"
         return send_file(
@@ -108,7 +171,7 @@ def main():
     try:
         with serve_demo() as site, dashboard_server(create_app(site), port, configured_port is None) as server:
             url = f"http://{HOST}:{server.server_port}"
-            print(f"CyberEase v0.1 is running at {url}", flush=True)
+            print(f"CyberEase v{APP_VERSION} is running at {url}", flush=True)
             print("Keep this window open during the demo. Press Ctrl+C to stop.", flush=True)
             if not args.no_browser:
                 try:

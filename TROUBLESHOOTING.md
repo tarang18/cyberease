@@ -1,8 +1,8 @@
-# Troubleshooting CyberEase v0.1
+# Troubleshooting CyberEase v0.2
 
 | Problem | What to try |
 | --- | --- |
-| Launcher says it needs Python 3.12 | On macOS or Linux run `python3.12 --version`. On Windows run `py -3.12 --version`; if Python is directly on PATH, use `python --version`. Install a 3.12 build with pip and add Python to PATH or enable the Windows Python launcher. Open a new terminal after installing. |
+| Launcher says it needs Python 3.11 or newer | On macOS or Linux run `python3 --version`. On Windows run `py --version` or `python --version`. Install Python 3.11+ (3.12 recommended) with pip and add Python to PATH. Open a new terminal after installing. |
 | Creating the virtual environment fails on Ubuntu | Install the venv package for your Python interpreter, such as `python3.12-venv` when offered by your Ubuntu release. |
 | Dependency install fails | Check that the folder is writable and internet access is available for setup. Re-run the launcher. If the environment was copied from another machine, or an import keeps failing, delete the generated `.venv` directory and let the launcher create it again. |
 | Windows window closes or the launcher cannot find files | Extract the complete ZIP using **Extract All**. In File Explorer, open the extracted `CyberEase` directory. Run `start_windows.bat` from Command Prompt to see the output. |

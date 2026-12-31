@@ -1,17 +1,21 @@
 """CyberEase reports, adapted from the upstream Markdown and FPDF exports."""
+import json
 from fpdf import FPDF
 
-TITLE = "CyberEase v0.1 - Website Security Report"
+TITLE = "CyberEase v0.2 - Website Security Report"
 
 
 def report_summary(result):
-    return [
+    lines = [
         f"Fictional classroom target: {result.label} ({result.target})",
         f"Health score: {result.score}/100 - {result.rating}",
         f"Calculation: 100 minus {result.deduction} finding points, with a minimum of zero.",
         "Findings: " + ", ".join(f"{severity} {count}" for severity, count in result.counts.items()),
-        *result.observations,
     ]
+    if getattr(result, "scanned_at", ""):
+        lines.append(f"Scanned at: {result.scanned_at}")
+    lines.extend(result.observations)
+    return lines
 
 
 def finding_details(finding):
@@ -32,8 +36,51 @@ def generate_markdown(result):
             f"### {finding.severity} - {finding.name}", "",
             *[f"- {line}" for line in finding_details(finding)], "",
         ])
+        if getattr(finding, "snippets", None):
+            nginx = finding.snippets.get("Nginx")
+            if nginx:
+                lines.extend(["```nginx", nginx, "```", ""])
+    advisories = getattr(result, "advisories", ())
+    if advisories:
+        lines.extend(["## Optional Best-Practice Advisories (Non-Scoring)", ""])
+        for adv in advisories:
+            lines.extend([f"- **{adv.name}** — {adv.evidence} {adv.recommendation}"])
+        lines.append("")
     lines.extend(["", "Classroom prototype. This report covers the bundled response checks."])
     return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def generate_json(result):
+    payload = {
+        "schema_version": "0.2",
+        "title": TITLE,
+        "target": result.target,
+        "label": result.label,
+        "scanned_at": getattr(result, "scanned_at", ""),
+        "score": result.score,
+        "rating": result.rating,
+        "deduction": result.deduction,
+        "counts": result.counts,
+        "observations": list(result.observations),
+        "findings": [
+            {
+                "name": f.name,
+                "severity": f.severity,
+                "evidence": f.evidence,
+                "impact": f.impact,
+                "action": f.action,
+                "verify": f.verify,
+                "snippets": getattr(f, "snippets", {}),
+            }
+            for f in result.findings
+        ],
+        "advisories": [
+            {"name": a.name, "evidence": a.evidence, "recommendation": a.recommendation}
+            for a in getattr(result, "advisories", ())
+        ],
+        "note": "Classroom prototype. This report covers the bundled response checks.",
+    }
+    return (json.dumps(payload, indent=2) + "\n").encode("utf-8")
 
 
 def generate_pdf(result):
@@ -61,6 +108,12 @@ def generate_pdf(result):
         line(f"{finding.severity} - {finding.name}", 11, "B")
         for text in finding_details(finding):
             line(text)
+    advisories = getattr(result, "advisories", ())
+    if advisories:
+        pdf.ln(3)
+        line("Optional Best-Practice Advisories (Non-Scoring)", 12, "B")
+        for adv in advisories:
+            line(f"- {adv.name}: {adv.recommendation}", 10)
     pdf.ln(3)
     line("Classroom prototype. This report covers the bundled response checks.", 9, "I")
     return bytes(pdf.output())
