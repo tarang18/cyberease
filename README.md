@@ -1,26 +1,22 @@
 # CyberEase v0.2
 
-**Cybersecurity Made for Small Businesses**
+Local website security dashboard built for Design Thinking 2026. It runs real HTTP/TLS checks against two bundled sample configurations of Bluebird Books (a fictional storefront) so you can compare an unhardened setup against a hardened one, inspect server config fixes, and try three offline browser tools.
 
-One Dashboard. No Security Team Required.
-
-CyberEase is a **Design Thinking 2026** local security dashboard. It uses two configurations of Bluebird Books, a fictional business, to show how everyday website settings affect customer security — plus copy-ready server fixes and private browser-only safety tools.
-
-## Prototype Preview
+## Preview
 
 ![CyberEase v0.2 dashboard preview](docs/images/prototype-dashboard.png)
 
 ## Features
 
-- **Security Health Score** shows an animated radial 0–100 gauge, risk category, severity totals, scan history, and automatic **Before vs After** comparison delta.
-- **Website Vulnerability Scanner** reads real HTTP and HTTPS responses from the two bundled sample URLs. It checks HTTPS, local certificate validation, redirection, four security headers, two cookie attributes, plus non-scoring defense-in-depth advisories (`Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `SameSite`).
-- **Copy-Ready Fix-It Snippets** provide switchable `Nginx`, `Apache`, `Express`, and `Cloudflare` remediation snippets for every finding.
-- **Password Security** estimates strength and entropy locally with a 5-point checklist and an offline CSPRNG passphrase generator. Input stays in the browser.
-- **Suspicious Link Checker** flags URL structure risks (HTTPS, `@` spoofing, subdomains, IP hosts, escapes, punycode, shorteners, risky TLDs, redirect params) in the browser without opening the link.
-- **Message Phishing Helper** flags urgency, credential, invoice, and generic-greeting lures inside pasted email/SMS text 100% offline.
-- **Security Recommendations** describe evidence, business impact, remediation and verification steps, plus a **Header Posture Matrix** table. Export as **Markdown**, **PDF**, **JSON**, formula-safe **CSV**, or **Print**.
-- **Security Policy:** See [SECURITY.md](SECURITY.md) for loopback, target-allowlist, CSP, and CSRF guarantees.
-- **Light / Dark Studio Theme** toggle persisted locally in the browser.
+- **Health Score & Diff:** 0-100 radial gauge, risk tier, severity totals, scan history, and automatic before-vs-after comparison when both sample configurations have been scanned.
+- **Sample Scanner:** Checks HTTPS, local CA validation, redirects, four security headers, two cookie attributes, and four non-scoring advisories (`Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `SameSite`).
+- **Config Snippets:** Copyable `Nginx`, `Apache`, `Express`, and `Cloudflare` remediation snippets for each finding.
+- **Password Check (Browser-only):** Local strength/entropy estimate, five-point checklist, and Web Crypto passphrase generator.
+- **Suspicious Link Check (Browser-only):** Flags missing HTTPS, `@` userinfo tricks, extra subdomains, IP hosts, escapes, punycode, shorteners, risky TLDs, and redirect parameters without fetching the URL.
+- **Message Phishing Check (Browser-only):** Highlights urgency, credential, invoice, and generic-greeting phrases in pasted email or SMS text.
+- **Reports & Matrix:** Header Posture Matrix table plus Markdown, PDF, JSON, formula-safe CSV, and print exports.
+- **Security Policy:** See [SECURITY.md](SECURITY.md) for loopback binding, target allowlisting, CSP, and CSRF checks.
+- **Light / Dark Theme:** Toggle saved in `localStorage`.
 
 ## Install and launch
 
