@@ -18,7 +18,8 @@ CyberEase is a **Design Thinking 2026** local security dashboard. It uses two co
 - **Password Security** estimates strength and entropy locally with a 5-point checklist and an offline CSPRNG passphrase generator. Input stays in the browser.
 - **Suspicious Link Checker** flags URL structure risks (HTTPS, `@` spoofing, subdomains, IP hosts, escapes, punycode, shorteners, risky TLDs, redirect params) in the browser without opening the link.
 - **Message Phishing Helper** flags urgency, credential, invoice, and generic-greeting lures inside pasted email/SMS text 100% offline.
-- **Security Recommendations** describe evidence, business impact, remediation and verification steps. Export as **Markdown**, **PDF**, **JSON**, or **Print**.
+- **Security Recommendations** describe evidence, business impact, remediation and verification steps, plus a **Header Posture Matrix** table. Export as **Markdown**, **PDF**, **JSON**, formula-safe **CSV**, or **Print**.
+- **Security Policy:** See [SECURITY.md](SECURITY.md) for loopback, target-allowlist, CSP, and CSRF guarantees.
 - **Light / Dark Studio Theme** toggle persisted locally in the browser.
 
 ## Install and launch

@@ -11,7 +11,8 @@ from flask import Flask, abort, jsonify, render_template, request, send_file
 from werkzeug.serving import make_server
 
 from demo_site import HOST, TARGETS, serve_demo
-from modules.report_generator import generate_json, generate_markdown, generate_pdf
+from modules.checks import EXTENDED_HEADERS, SECURITY_HEADERS
+from modules.report_generator import generate_csv, generate_json, generate_markdown, generate_pdf
 from modules.scanner import ScanError, scan_target
 
 DEFAULT_PORT = 5000
@@ -62,13 +63,40 @@ def create_app(site):
         ]
         return history, build_comparison(items)
 
+    def build_posture_matrix(result):
+        if result is None:
+            return []
+        missing_names = {f.name for f in result.findings}
+        adv_names = {a.name for a in getattr(result, "advisories", ())}
+        tls_failed = any("TLS certificate" in n for n in missing_names)
+        rows = []
+        for header_name in SECURITY_HEADERS:
+            if tls_failed:
+                state, note = "Skipped", "TLS check failed"
+            elif f"Missing {header_name}" in missing_names:
+                state, note = "Missing", "Scoring header (-12 / -6 pts)"
+            else:
+                state, note = "Present", "Verified on HTTPS response"
+            rows.append({"control": header_name, "kind": "Header", "state": state, "note": note})
+        for header_name in EXTENDED_HEADERS:
+            if tls_failed:
+                state, note = "Skipped", "TLS check failed"
+            elif f"Consider adding {header_name}" in adv_names:
+                state, note = "Advisory", "Optional defense-in-depth"
+            else:
+                state, note = "Present", "Verified on HTTPS response"
+            rows.append({"control": header_name, "kind": "Advisory", "state": state, "note": note})
+        return rows
+
     def dashboard(**context):
         history, comparison = history_and_comparison()
+        posture_matrix = build_posture_matrix(context.get("result"))
         return render_template(
             "index.html",
             targets=targets,
             history=history,
             comparison=comparison,
+            posture_matrix=posture_matrix,
             app_version=APP_VERSION,
             **context,
         )
@@ -126,12 +154,14 @@ def create_app(site):
     def report(report_id, extension):
         with reports_lock:
             result = reports.get(report_id)
-        if result is None or extension not in {"md", "pdf", "json"}:
+        if result is None or extension not in {"md", "pdf", "json", "csv"}:
             abort(404, "This report is unavailable. Run a new classroom scan to download it.")
         if extension == "md":
             payload, mimetype = generate_markdown(result), "text/markdown"
         elif extension == "json":
             payload, mimetype = generate_json(result), "application/json"
+        elif extension == "csv":
+            payload, mimetype = generate_csv(result), "text/csv"
         else:
             payload, mimetype = generate_pdf(result), "application/pdf"
         return send_file(

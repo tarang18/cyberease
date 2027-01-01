@@ -1,8 +1,44 @@
 """CyberEase reports, adapted from the upstream Markdown and FPDF exports."""
+import csv
+from io import StringIO
 import json
 from fpdf import FPDF
 
 TITLE = "CyberEase v0.2 - Website Security Report"
+
+
+def _csv_safe(value):
+    text = "" if value is None else str(value)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
+
+
+def generate_csv(result):
+    buf = StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["Type", "Severity", "Name", "Evidence", "Impact", "Action", "Verify"])
+    for f in result.findings:
+        writer.writerow([
+            _csv_safe("Finding"),
+            _csv_safe(f.severity),
+            _csv_safe(f.name),
+            _csv_safe(f.evidence),
+            _csv_safe(f.impact),
+            _csv_safe(f.action),
+            _csv_safe(f.verify),
+        ])
+    for adv in getattr(result, "advisories", ()):
+        writer.writerow([
+            _csv_safe("Advisory"),
+            _csv_safe("Optional"),
+            _csv_safe(adv.name),
+            _csv_safe(adv.evidence),
+            _csv_safe("Defense-in-depth"),
+            _csv_safe(adv.recommendation),
+            _csv_safe("Rescan HTTPS response"),
+        ])
+    return buf.getvalue().encode("utf-8")
 
 
 def report_summary(result):

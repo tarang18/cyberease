@@ -230,6 +230,12 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 .advisory-panel summary { font-weight: 700; color: var(--ink); }
 .advisory-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 5px; }
 
+.matrix-wrap { margin-top: 14px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.posture-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.posture-table th, .posture-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.posture-table th { background: var(--surface-alt); color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
+.posture-table tr:last-child td { border-bottom: 0; }
+
 /* Password toolkit */
 .strength-bar { height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 8px 0 0; }
 .strength-bar span { display: block; height: 100%; width: 0%; border-radius: 99px; transition: width 0.2s ease, background 0.2s ease; }

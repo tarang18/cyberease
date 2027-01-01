@@ -160,6 +160,7 @@
           <a class="outline" href="{{ url_for('report', report_id=report_id, extension='md') }}">Markdown</a>
           <a class="outline" href="{{ url_for('report', report_id=report_id, extension='pdf') }}">PDF report</a>
           <a class="outline" href="{{ url_for('report', report_id=report_id, extension='json') }}">JSON</a>
+          <a class="outline" href="{{ url_for('report', report_id=report_id, extension='csv') }}">CSV</a>
           <button type="button" class="outline" id="print-report">Print</button>
         </div>
         {% endif %}
@@ -193,6 +194,26 @@
         <p class="empty">No findings in the completed checks.</p>
       {% else %}
         <p class="empty">Recommendations and copy-ready server fixes appear here after you run a website scan.</p>
+      {% endif %}
+
+      {% if posture_matrix %}
+      <div class="matrix-wrap">
+        <table class="posture-table" aria-label="Security header posture matrix">
+          <thead>
+            <tr><th>Security Control</th><th>Type</th><th>Status</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            {% for row in posture_matrix %}
+            <tr>
+              <td><code>{{ row.control }}</code></td>
+              <td>{{ row.kind }}</td>
+              <td><span class="pill {% if row.state == 'Present' %}good{% elif row.state == 'Missing' %}high-risk{% else %}moderate{% endif %}">{{ row.state }}</span></td>
+              <td class="muted">{{ row.note }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
       {% endif %}
 
       {% if result and result.advisories %}

@@ -136,6 +136,19 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(corr.score, 100)
         self.assertFalse(any("SameSite" in a.name for a in corr.advisories))
 
+    def test_csv_export_and_posture_matrix(self):
+        res = self.scan("/baseline")
+        self.assertIn(b"Security header posture matrix", res.data)
+        self.assertIn(b"Missing", res.data)
+        base_id = re.search(rb'href="/report/([a-f0-9]+)\.csv"', res.data)[1].decode()
+        csv_res = self.client.get(f"/report/{base_id}.csv")
+        self.assertEqual(csv_res.status_code, 200)
+        self.assertEqual(csv_res.mimetype, "text/csv")
+        self.assertIn(b"Missing Content-Security-Policy", csv_res.data)
+        self.assertIn(b"Advisory", csv_res.data)
+        from modules.report_generator import _csv_safe
+        self.assertEqual(_csv_safe("=SUM(A1:A2)"), "'=SUM(A1:A2)")
+
 
 class CheckTests(unittest.TestCase):
     def test_cookie_flags_require_an_exact_attribute(self):
