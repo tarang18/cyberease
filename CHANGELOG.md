@@ -1,13 +1,14 @@
 # Changelog
 
-## CyberEase v0.2 · Studio Edition
+## CyberEase v0.2
 
-- Upgraded the dashboard with a dual-theme (Light/Dark) design, animated radial SVG Security Health Gauge, scan history strip, and automatic Before vs After comparison (`Baseline` vs `Corrected` score delta).
-- Added copy-ready server remediation snippets (`Nginx`, `Apache`, `Express`, `Cloudflare`) inside every website finding, plus non-scoring defense-in-depth advisories (`Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `SameSite`).
-- Added `GET /report/<id>.json` export, `GET /scan/<id>` scan reopen, `GET /health`, and `@media print` report styling.
-- Upgraded the browser-only toolkit with a live password strength meter, 5-item checklist, local CSPRNG passphrase generator (`crypto.getRandomValues`), enhanced URL checks (shorteners, risky TLDs, open-redirect params), and a new offline Message Phishing Helper.
+- Added dual Light/Dark theme, animated radial SVG Security Health Gauge, scan history strip, and automatic Before vs After comparison (`Baseline` vs `Corrected` score delta).
+- Added copyable server remediation snippets (`Nginx`, `Apache`, `Express`, `Cloudflare`) inside every website finding, plus non-scoring defense-in-depth advisories (`Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `SameSite`).
+- Added Header Posture Matrix table, formula-safe `GET /report/<id>.csv` export, `GET /report/<id>.json` export, `GET /scan/<id>` scan reopen, `GET /health`, `SECURITY.md`, and `@media print` report styling.
+- Upgraded the browser-only toolkit with a live password strength meter, 5-item checklist, local CSPRNG passphrase generator (`crypto.getRandomValues`), enhanced URL checks (shorteners, risky TLDs, open-redirect params), and an offline Message Phishing Helper.
+- Updated hero header copy and export chip to list `MD·PDF·CSV` plus JSON.
 - Relaxed `launch.py` Python requirement from strictly `3.12` to `>=3.11`.
-- Expanded unit tests from 12 to 14 covering JSON export, `/health`, comparison delta, scan reopen, and non-scoring advisories.
+- Expanded tests to 15 Python unit tests plus 4 JavaScript browser-tool tests (`tests/test_browser_tools.mjs`).
 
 ## CyberEase v0.1 · Design Thinking 2026
 
